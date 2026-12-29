@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><title>Model viewer</title><style>body{margin:0;background:#888}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type=module>
+import { Renderer, loadPack } from '/js/render.js'; import { quat } from '/js/math.js'; import { THEMES } from '/js/themes.js';
+const Q = new URLSearchParams(location.search), R = new Renderer(document.getElementById('c'), 2); await loadPack(R, '/data/models.bin'); R.fx = R.texture(new ImageData(4, 4)); R.glyph = R.fx; window.R = R;
+// ?m=boss,heavy&a=run&t=.3&r=0.4&d=8&h=3&y=1&gap=2&lod=0  (t omitted: animated)
+window.show = (o = {}) => { const g = k => o[k] ?? Q.get(k), m = (g('m') || 'recruit').split(','), dpr = devicePixelRatio; R.resize(innerWidth * dpr, innerHeight * dpr); const d = +(g('d') || 5), h = +(g('h') || 2), y = +(g('y') || .8), gap = +(g('gap') || 1.6), T = o.time ?? performance.now() / 1000; R.camera([0, h, d], [0, y, 0], .6);
+  m.forEach((s, i) => { const [n, r, a, t, glow] = s.split(':'), x = (i - (m.length - 1) / 2) * gap, M = R.models[n], an = a && M.anims[a] ? a : Object.keys(M.anims)[0]; const L = M.anims[an][1] / M.anims[an][2]; R.add(n, +(g('lod') || 0), x, +(g('oy') || 0), 0, 1, quat(0, +(r || 0) + (o.spin ? T : 0), 0), R.frameOf(n, an, t ? +t * L : T)); }); R.draw(THEMES[g('th') || 'bay'], T, 0); };
+if (!Q.has('still')) { const f = () => { show(); requestAnimationFrame(f); }; f(); } else show({ time: 1 }); </script>

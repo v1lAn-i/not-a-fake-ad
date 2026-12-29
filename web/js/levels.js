@@ -1,0 +1,29 @@
+// What stands on the bridge. d is the distance from the start in metres; x runs from -5.6 (left) to 5.6 (right).
+import { rng } from './math.js';
+// Level 1 follows the ad, beat by beat: two gates, the blue gun, the big boys, the helicopter nobody ever gets, the +43 gate, the boss.
+const AD = { name: 'The one from the ad', theme: 'bay', speed: 5, start: 1, rows: [
+  { d: 25, gate: [[-5.6, 0, -8], [0, 5.6, 5]] }, { d: 34, foes: 2, x: [1, 4] }, { d: 39, foes: 3, x: [1, 4.5] }, { d: 43, foes: 5, x: [-4.5, 0] }, { d: 49, foes: 3, x: [-4.5, 3] },
+  { d: 52, gate: [[-5.6, -1.6, -8], [-1.6, 2.2, 5]] }, { d: 53.5, tyre: 141, x: 4, prize: 'rifle' }, { d: 60, foes: 5, x: [-4.5, 1] }, { d: 66, foes: 5, x: [0, 5] }, { d: 73, foes: 6, x: [-5, 0] }, { d: 79, foes: 7, x: [-1, 5] },
+  { d: 86, tyre: 205, x: -.2, prize: 'heavy' }, { d: 85, tyre: 119, x: 3.9, prize: 'bike' }, { d: 92, foes: 11, x: [-5, 5] }, { d: 98, foes: 12, x: [0, 5] }, { d: 105, foes: 13, x: [-2, 4.8] },
+  { d: 116, tyre: 692, x: -3.7, prize: 'heli', stack: 4 }, { d: 119, tyre: 331, x: 3.8, prize: 'jeep', stack: 2 }, { d: 128, foes: 20, x: [-2.5, 5] }, { d: 134, foes: 14, x: [-5, 0] },
+  { d: 141, gate: [[-5.6, -1.9, -2], [-1.9, 1.9, 1], [1.9, 5.6, -3]] }, { d: 150, foes: 18, x: [-4, 5] }, { d: 158, foes: 24, x: [-5, 5] }, { d: 169, gate: [[-5.6, -1.7, 2], [1.7, 5.6, -1]] }, { d: 170, tyre: 981, x: 0, prize: 'tank', stack: 5 }, { d: 181, foes: 22, x: [-5, 3] }, { d: 191, foes: 26, x: [-3, 5] } ],
+  boss: { d: 214, hp: 1100, horde: 140 } };
+// Level 2 is the other ad: you hold the fork, prizes roll down the left lane, a red carpet of raiders down the right one.
+const FORK = { name: 'Pick a lane', theme: 'canyon', speed: 4.2, start: 5, fork: true, rows: [
+  { d: 18, tyre: 40, x: -3.3, prize: 'rifle' }, { d: 26, foes: 14, x: [1.4, 5.2] }, { d: 34, gate: [[-5.6, -1.2, 4]] }, { d: 36, foes: 22, x: [1.4, 5.2] }, { d: 48, foes: 30, x: [1.4, 5.2] }, { d: 50, tyre: 150, x: -3.3, prize: 'bike' }, { d: 62, foes: 34, x: [1.4, 5.2] }, { d: 63, gate: [[-5.6, -1.2, 6]] }, { d: 74, tyre: 260, x: -3.3, prize: 'heavy', stack: 2 }, { d: 78, foes: 40, x: [1.4, 5.2] }, { d: 92, gate: [[-5.6, -1.2, 5]] }, { d: 93, foes: 44, x: [1.4, 5.2] }, { d: 104, tyre: 520, x: -3.3, prize: 'heli', stack: 3 }, { d: 108, foes: 50, x: [1.4, 5.2] }, { d: 122, foes: 54, x: [1.4, 5.2] }, { d: 126, gate: [[-5.6, -1.2, 8]] } ],
+  boss: { d: 146, hp: 1500, horde: 130 } };
+const THEME = ['sunset', 'bay', 'canyon', 'frost'], NAMES = ['Golden hour', 'Back to the bay', 'Red rock', 'Cold front', 'Rush hour', 'No refunds', 'Install now', 'Skip in 5', 'Only 1% can pass', 'Not clickbait'];
+const CLEAR = 57, room = L => { const last = Math.max(...L.rows.filter(r => r.gate || r.tyre).map(r => r.d)); return { ...L, boss: { ...L.boss, d: Math.max(L.boss.d, last + CLEAR) } }; }; // props must have rolled past before the boss fight starts
+export const rank = n => n < 17 ? n : 17 + (1 - Math.exp(-(n - 17) / 12)) * 3; // difficulty climbs to about level 20 and then holds, the layouts keep changing
+export const level = n => room(make(n));
+function make(n) {
+  if (n === 1) return AD; if (n === 2) return FORK; const r = rng(n * 7919), R = (a, b) => a + (b - a) * r(), I = (a, b) => Math.round(R(a, b)), k = Math.floor(rank(n)) - 2, hard = 1 + Math.min(k, 9) * .1 + Math.max(0, k - 9) * .04, rows = []; let d = 24, gun = 0; const prizes = ['rifle', 'heavy', 'bike', 'jeep', 'heli', 'tank'], owned = new Set(); const fork = n % 5 === 2;
+  const foes = (at, n0, i, lo = -5, hi = 5) => { let left = Math.round(n0 * (1 + (hard - 1) * Math.min(1, i / 5))); while (left > 0) { const c = Math.min(left, I(4, 9)), a = R(lo, hi - 2.5); rows.push({ d: at + R(-2, 3), foes: c, x: [a, Math.min(hi, a + 4)] }); left -= c; at += R(1.5, 3); } };
+  if (fork) { const beats = 8 + Math.min(4, k >> 2); for (let i = 0; i < beats; i++) { if (i % 2) rows.push({ d, gate: [[-5.6, -1.2, I(3, 6) + (k >> 1)]] }); else { const p = i === 0 ? 'rifle' : i === 4 ? 'heavy' : prizes[I(2, 5)]; const hp = [40, 0, 170, 0, 300, 0, 520, 0, 700, 0, 800, 0][i] * (.7 + hard * .3); rows.push({ d, tyre: Math.round(hp), x: -3.3, prize: p, stack: Math.min(5, 1 + Math.floor(hp / 170)) }); } foes(d + 4, 8 + i * 5, i, 1.4, 5.2); d += 14; } return { name: NAMES[(n - 3) % NAMES.length], theme: 'canyon', speed: 4.2, start: 5, fork: true, rows, boss: { d: d + 14, hp: Math.round(1300 * hard), horde: Math.min(240, 110 + k * 8) } }; }
+  const beats = 7 + Math.min(4, k >> 1); for (let i = 0; i < beats; i++) {
+    const kind = i === 0 ? 0 : i === 1 ? 1 : i === 3 ? 2 : I(0, 3); const good = I(2, 5) + (i > 3 ? 1 : 0), bad = -I(2, 7) - (k >> 1), c = R(-1.2, 1.2), flip = r() < .5;
+    if (kind === 0) { rows.push({ d, gate: flip ? [[-5.6, c, good], [c, 5.6, bad]] : [[-5.6, c, bad], [c, 5.6, good]] }); }
+    else if (kind === 1 || kind === 2) { let p = kind === 2 && gun < 2 ? 'heavy' : gun === 0 ? 'rifle' : prizes[I(2, 5)]; if (owned.has(p)) p = prizes.slice(2).find(q => !owned.has(q)) || 'rifle'; owned.add(p); if (p === 'rifle') gun = Math.max(gun, 1); if (p === 'heavy') gun = 2; const hp = (p === 'rifle' ? 90 + i * 25 : p === 'heavy' ? 170 + i * 20 : 200 + i * 60) * (.8 + hard * .2), x = flip ? -3.9 : 3.9; rows.push({ d: d + 1.5, tyre: Math.round(hp), x, prize: p, stack: Math.min(5, 1 + Math.floor(hp / 170)) }); rows.push({ d, gate: flip ? [[-2, 1.8, good], [1.8, 5.6, bad]] : [[-5.6, -1.8, bad], [-1.8, 2, good]] }); }
+    else { rows.push({ d, gate: [[-5.6, -1.9, flip ? good + 2 : bad], [-1.9, 1.9, good - 1], [1.9, 5.6, flip ? bad : good + 2]] }); }
+    foes(d + 7, 4 + i * 4.4, i); d += R(24, 28); }
+  return { name: NAMES[(n - 3) % NAMES.length], theme: THEME[(n - 3) % THEME.length], speed: 5 + Math.min(.8, k * .05), start: 2 + Math.min(8, k >> 1), rows, boss: { d: d + 24, hp: Math.round(1150 * hard), horde: Math.min(240, 130 + k * 8) } }; }
